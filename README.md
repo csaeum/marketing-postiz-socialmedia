@@ -20,6 +20,7 @@ ohne unsere Traefik-, Secret- und Volume-Anpassungen jedes Mal manuell neu einzu
 - `dynamicconfig/development-sql.yaml` – Temporal-Konfiguration aus dem Postiz-Upstream
 - `scripts/update-postiz-compose.sh` – Update-Script fuer Upstream-Dateien
 - `Installation.md` – konkrete Installations- und Update-Schritte
+- `docs/social-provider/` – Schritt-fuer-Schritt-Anleitungen fuer Social-Provider-Apps
 
 ## Was der Override macht
 
