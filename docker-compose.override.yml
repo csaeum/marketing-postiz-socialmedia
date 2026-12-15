@@ -1,0 +1,204 @@
+# docker-compose.override.yml - lokale Anpassungen fuer Traefik, Secrets und Volumes
+services:
+  postiz:
+    container_name: ${COMPOSE_PROJECT_NAME}
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      TZ: ${TIMEZONE}
+      MAIN_URL: ${MAIN_URL}
+      FRONTEND_URL: ${FRONTEND_URL}
+      NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgresql://${POSTIZ_POSTGRES_USER}:${POSTIZ_POSTGRES_PASSWORD}@postiz-postgres:5432/${POSTIZ_POSTGRES_DB}
+      REDIS_URL: redis://postiz-redis:6379
+      BACKEND_INTERNAL_URL: http://localhost:3000
+      TEMPORAL_ADDRESS: temporal:7233
+      IS_GENERAL: "true"
+      DISABLE_REGISTRATION: ${DISABLE_REGISTRATION}
+      RUN_CRON: "true"
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER}
+      UPLOAD_DIRECTORY: ${UPLOAD_DIRECTORY}
+      NEXT_PUBLIC_UPLOAD_DIRECTORY: ${NEXT_PUBLIC_UPLOAD_DIRECTORY}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER}
+      EMAIL_HOST: ${EMAIL_HOST}
+      EMAIL_PORT: ${EMAIL_PORT}
+      EMAIL_USER: ${EMAIL_USER}
+      EMAIL_PASS: ${EMAIL_PASS}
+      EMAIL_SECURE: ${EMAIL_SECURE}
+      EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS}
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME}
+      RESEND_API_KEY: ${RESEND_API_KEY}
+      X_API_KEY: ${X_API_KEY}
+      X_API_SECRET: ${X_API_SECRET}
+      LINKEDIN_CLIENT_ID: ${LINKEDIN_CLIENT_ID}
+      LINKEDIN_CLIENT_SECRET: ${LINKEDIN_CLIENT_SECRET}
+      REDDIT_CLIENT_ID: ${REDDIT_CLIENT_ID}
+      REDDIT_CLIENT_SECRET: ${REDDIT_CLIENT_SECRET}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
+      BEEHIIVE_API_KEY: ${BEEHIIVE_API_KEY}
+      BEEHIIVE_PUBLICATION_ID: ${BEEHIIVE_PUBLICATION_ID}
+      THREADS_APP_ID: ${THREADS_APP_ID}
+      THREADS_APP_SECRET: ${THREADS_APP_SECRET}
+      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID}
+      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET}
+      YOUTUBE_CLIENT_ID: ${YOUTUBE_CLIENT_ID}
+      YOUTUBE_CLIENT_SECRET: ${YOUTUBE_CLIENT_SECRET}
+      TIKTOK_CLIENT_ID: ${TIKTOK_CLIENT_ID}
+      TIKTOK_CLIENT_SECRET: ${TIKTOK_CLIENT_SECRET}
+      PINTEREST_CLIENT_ID: ${PINTEREST_CLIENT_ID}
+      PINTEREST_CLIENT_SECRET: ${PINTEREST_CLIENT_SECRET}
+      DRIBBBLE_CLIENT_ID: ${DRIBBBLE_CLIENT_ID}
+      DRIBBBLE_CLIENT_SECRET: ${DRIBBBLE_CLIENT_SECRET}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET}
+      DISCORD_BOT_TOKEN_ID: ${DISCORD_BOT_TOKEN_ID}
+      SLACK_ID: ${SLACK_ID}
+      SLACK_SECRET: ${SLACK_SECRET}
+      SLACK_SIGNING_SECRET: ${SLACK_SIGNING_SECRET}
+      MASTODON_URL: ${MASTODON_URL}
+      MASTODON_CLIENT_ID: ${MASTODON_CLIENT_ID}
+      MASTODON_CLIENT_SECRET: ${MASTODON_CLIENT_SECRET}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      NEXT_PUBLIC_DISCORD_SUPPORT: ${NEXT_PUBLIC_DISCORD_SUPPORT}
+      NEXT_PUBLIC_POLOTNO: ${NEXT_PUBLIC_POLOTNO}
+      API_LIMIT: ${API_LIMIT}
+      FEE_AMOUNT: ${FEE_AMOUNT}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      STRIPE_SIGNING_KEY: ${STRIPE_SIGNING_KEY}
+      STRIPE_SIGNING_KEY_CONNECT: ${STRIPE_SIGNING_KEY_CONNECT}
+      NX_ADD_PLUGINS: "false"
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${PROXY_NETWORK}
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}-http.rule=${HOSTRULE}
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}-http.entrypoints=web-http
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}-http.middlewares=redirect-to-https@file
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.rule=${HOSTRULE}
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.entrypoints=websecure-https
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.service=${COMPOSE_PROJECT_NAME}
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.tls.certresolver=letsEncrypt
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.tls.options=modern@file
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.middlewares=security-headers@file,compression@file,rate-limit@file
+      - traefik.http.services.${COMPOSE_PROJECT_NAME}.loadbalancer.server.port=5000
+    networks:
+      - traefik_proxy_network
+
+  postiz-postgres:
+    container_name: ${COMPOSE_PROJECT_NAME}-postgres
+    restart: unless-stopped
+    environment:
+      TZ: ${TIMEZONE}
+      POSTGRES_USER: ${POSTIZ_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTIZ_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTIZ_POSTGRES_DB}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTIZ_POSTGRES_USER} -d ${POSTIZ_POSTGRES_DB}"]
+
+  postiz-redis:
+    container_name: ${COMPOSE_PROJECT_NAME}-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+
+  spotlight:
+    container_name: ${COMPOSE_PROJECT_NAME}-spotlight
+    ports: !reset []
+
+  temporal-elasticsearch:
+    container_name: ${COMPOSE_PROJECT_NAME}-temporal-elasticsearch
+    restart: unless-stopped
+
+  temporal-postgresql:
+    container_name: ${COMPOSE_PROJECT_NAME}-temporal-postgresql
+    restart: unless-stopped
+    environment:
+      TZ: ${TIMEZONE}
+      POSTGRES_USER: ${TEMPORAL_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${TEMPORAL_POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TEMPORAL_POSTGRES_USER}"]
+
+  temporal:
+    container_name: ${COMPOSE_PROJECT_NAME}-temporal
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: ${TEMPORAL_POSTGRES_USER}
+      POSTGRES_PWD: ${TEMPORAL_POSTGRES_PASSWORD}
+      POSTGRES_SEEDS: temporal-postgresql
+      DYNAMIC_CONFIG_FILE_PATH: config/dynamicconfig/development-sql.yaml
+      ENABLE_ES: "true"
+      ES_SEEDS: temporal-elasticsearch
+      ES_VERSION: v7
+      TEMPORAL_NAMESPACE: default
+    volumes:
+      - ./dynamicconfig:/etc/temporal/config/dynamicconfig:ro
+
+  temporal-admin-tools:
+    container_name: ${COMPOSE_PROJECT_NAME}-temporal-admin-tools
+
+  temporal-ui:
+    container_name: ${COMPOSE_PROJECT_NAME}-temporal-ui
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+      - TEMPORAL_CORS_ORIGINS=${MAIN_URL}
+
+volumes:
+  postgres-volume:
+    driver: local
+    driver_opts:
+      device: ${PWD}/volumes/postiz-postgres
+      o: bind
+      type: none
+
+  postiz-redis-data:
+    driver: local
+    driver_opts:
+      device: ${PWD}/volumes/postiz-redis
+      o: bind
+      type: none
+
+  postiz-config:
+    driver: local
+    driver_opts:
+      device: ${PWD}/volumes/postiz-config
+      o: bind
+      type: none
+
+  postiz-uploads:
+    driver: local
+    driver_opts:
+      device: ${PWD}/volumes/postiz-uploads
+      o: bind
+      type: none
+
+  temporal-postgres-data:
+    driver: local
+    driver_opts:
+      device: ${PWD}/volumes/temporal-postgres
+      o: bind
+      type: none
+
+  temporal-elasticsearch-data:
+    driver: local
+    driver_opts:
+      device: ${PWD}/volumes/temporal-elasticsearch
+      o: bind
+      type: none
+
+networks:
+  postiz-network:
+    name: ${COMPOSE_PROJECT_NAME}_postiz_network
+
+  temporal-network:
+    name: ${COMPOSE_PROJECT_NAME}_temporal_network
+
+  traefik_proxy_network:
+    external: true
+    name: ${PROXY_NETWORK}

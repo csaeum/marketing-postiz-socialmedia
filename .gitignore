@@ -1,0 +1,20 @@
+# Runtime data
+logs/
+volumes/
+*.log
+
+# Local overrides / secrets
+.env.local
+*.secret
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# JetBrains
+.idea/workspace.xml
+.idea/shelf/
+.idea/httpRequests/
+.idea/queries/
+.idea/dataSources/
+.idea/dataSources.local.xml
